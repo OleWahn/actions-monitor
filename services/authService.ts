@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
-import * as AuthSession from 'expo-auth-session';
 import Constants from 'expo-constants';
+import { DeviceCodeResponse, DeviceFlowPollResult } from '../types/github';
 
 const TOKEN_KEY = 'github_token';
 
@@ -26,46 +26,78 @@ export async function clearToken(): Promise<void> {
 }
 
 /**
- * Get GitHub OAuth configuration
+ * Initiate GitHub Device Flow authentication.
+ * Returns device code and user code for verification.
  */
-export function getOAuthConfig() {
+export async function initiateDeviceFlow(): Promise<DeviceCodeResponse> {
   const clientId = Constants.expoConfig?.extra?.githubOAuthClientId;
-
   if (!clientId) {
     throw new Error('GitHub OAuth Client ID not configured');
   }
 
-  return {
-    clientId,
-    scopes: ['repo', 'read:org'],
-    redirectUri: AuthSession.makeRedirectUri({
-      scheme: 'githubmonitor'
+  const response = await fetch('https://github.com/login/device/code', {
+    method: 'POST',
+    headers: {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      client_id: clientId,
+      scope: 'repo read:org'
     })
-  };
-}
-
-/**
- * Build GitHub OAuth authorization URL
- */
-export function buildAuthUrl(): string {
-  const config = getOAuthConfig();
-  const params = new URLSearchParams({
-    client_id: config.clientId,
-    redirect_uri: config.redirectUri,
-    scope: config.scopes.join(' '),
-    state: Math.random().toString(36).substring(7)
   });
 
-  return `https://github.com/login/oauth/authorize?${params.toString()}`;
+  if (!response.ok) {
+    throw new Error(`Device flow failed: ${response.status}`);
+  }
+
+  return await response.json();
 }
 
 /**
- * Exchange OAuth code for access token
- * Note: This requires a backend proxy in production (GitHub doesn't allow client-side token exchange)
- * For MVP, we'll use the GitHub OAuth web flow and extract token from redirect
+ * Poll GitHub for access token using device code.
+ * Returns discriminated union indicating poll result status.
  */
-export async function exchangeCodeForToken(code: string): Promise<string> {
-  // MVP: This is a placeholder. In reality, you need a backend to exchange the code.
-  // For now, we'll assume the token is passed directly (for dev/testing).
-  return code;
+export async function pollForAccessToken(deviceCode: string): Promise<DeviceFlowPollResult> {
+  const clientId = Constants.expoConfig?.extra?.githubOAuthClientId;
+  if (!clientId) {
+    throw new Error('GitHub OAuth Client ID not configured');
+  }
+
+  const response = await fetch('https://github.com/login/oauth/access_token', {
+    method: 'POST',
+    headers: {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      client_id: clientId,
+      device_code: deviceCode,
+      grant_type: 'urn:ietf:params:oauth:grant-type:device_code'
+    })
+  });
+
+  if (!response.ok) {
+    return { status: 'error', error: `HTTP ${response.status}` };
+  }
+
+  const data = await response.json();
+
+  // Handle error responses
+  if (data.error) {
+    switch (data.error) {
+      case 'authorization_pending':
+        return { status: 'pending' };
+      case 'slow_down':
+        return { status: 'slow_down', newInterval: 10 }; // Add 5 seconds to typical 5s interval
+      case 'expired_token':
+        return { status: 'error', error: 'Code expired. Please try again.' };
+      case 'access_denied':
+        return { status: 'error', error: 'Authorization denied.' };
+      default:
+        return { status: 'error', error: data.error };
+    }
+  }
+
+  return { status: 'success', accessToken: data.access_token };
 }
