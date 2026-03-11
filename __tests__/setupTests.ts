@@ -1,7 +1,7 @@
 import '@testing-library/jest-native/extend-expect';
 
-global.__ExpoImportMetaRegistry = {};
-global.structuredClone = global.structuredClone || ((obj: any) => JSON.parse(JSON.stringify(obj)));
+(global as any).__ExpoImportMetaRegistry = {};
+(global as any).structuredClone = global.structuredClone || ((obj: any) => JSON.parse(JSON.stringify(obj)));
 
 jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(),
