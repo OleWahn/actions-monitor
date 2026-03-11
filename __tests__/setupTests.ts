@@ -1,5 +1,8 @@
 import '@testing-library/jest-native/extend-expect';
 
+global.__ExpoImportMetaRegistry = {};
+global.structuredClone = global.structuredClone || ((obj: any) => JSON.parse(JSON.stringify(obj)));
+
 jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(),
   getItemAsync: jest.fn(),
@@ -13,9 +16,11 @@ jest.mock('expo-auth-session', () => ({
 }));
 
 jest.mock('expo-constants', () => ({
-  expoConfig: {
-    extra: {
-      githubOAuthClientId: 'test-client-id'
+  default: {
+    expoConfig: {
+      extra: {
+        githubOAuthClientId: 'test-client-id'
+      }
     }
   }
 }));
