@@ -85,3 +85,33 @@ export interface ScanResult {
   totalReposScanned: number;
   errors: string[];
 }
+
+/**
+ * GitHub Device Flow API response when initiating device authentication.
+ */
+export interface DeviceCodeResponse {
+  device_code: string;
+  user_code: string;
+  verification_uri: string;
+  expires_in: number;
+  interval: number;
+}
+
+/**
+ * GitHub API response when successfully polling for access token.
+ */
+export interface AccessTokenResponse {
+  access_token: string;
+  token_type: string;
+  scope: string;
+}
+
+/**
+ * Discriminated union for type-safe handling of device flow polling results.
+ * Represents the possible outcomes when polling for access token in device flow.
+ */
+export type DeviceFlowPollResult =
+  | { status: 'pending' }
+  | { status: 'slow_down'; newInterval: number }
+  | { status: 'success'; accessToken: string }
+  | { status: 'error'; error: string };
