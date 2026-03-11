@@ -89,7 +89,10 @@ export async function pollForAccessToken(deviceCode: string): Promise<DeviceFlow
       case 'authorization_pending':
         return { status: 'pending' };
       case 'slow_down':
-        return { status: 'slow_down', newInterval: 10 }; // Add 5 seconds to typical 5s interval
+        // GitHub API requires adding 5 seconds to the interval from initiateDeviceFlow response.
+        // Since this function doesn't have access to that interval, we use 10s as a safe default
+        // (GitHub's typical interval is 5s, so 5s + 5s = 10s).
+        return { status: 'slow_down', newInterval: 10 };
       case 'expired_token':
         return { status: 'error', error: 'Code expired. Please try again.' };
       case 'access_denied':
@@ -97,6 +100,11 @@ export async function pollForAccessToken(deviceCode: string): Promise<DeviceFlow
       default:
         return { status: 'error', error: data.error };
     }
+  }
+
+  // Validate access token exists in response
+  if (!data.access_token) {
+    return { status: 'error', error: 'No access token in response' };
   }
 
   return { status: 'success', accessToken: data.access_token };
