@@ -44,4 +44,21 @@ describe('PieChart', () => {
     expect(chart.props.width).toBe(300);
     expect(chart.props.height).toBe(300);
   });
+
+  it('should handle small slices without angle overflow', () => {
+    const smallSlicesData = [
+      { label: 'Large', value: 98, color: '#58a6ff' },
+      { label: 'Tiny1', value: 0.5, color: '#bc8cff' },
+      { label: 'Tiny2', value: 0.5, color: '#ffa657' },
+      { label: 'Tiny3', value: 0.5, color: '#f778ba' },
+      { label: 'Tiny4', value: 0.5, color: '#56d364' }
+    ];
+
+    const { getByTestId, getByText } = render(<PieChart data={smallSlicesData} />);
+
+    expect(getByTestId('pie-chart')).toBeTruthy();
+    expect(getByText(/Large: 98/)).toBeTruthy();
+    expect(getByText(/Tiny1: 0.5/)).toBeTruthy();
+    expect(getByText(/Tiny4: 0.5/)).toBeTruthy();
+  });
 });

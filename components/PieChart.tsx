@@ -64,7 +64,7 @@ export default function PieChart({ data, size = 200 }: PieChartProps) {
       'Z'
     ].join(' ');
 
-    currentAngle += displayAngle;
+    currentAngle += sliceAngle;
 
     return {
       pathData,
