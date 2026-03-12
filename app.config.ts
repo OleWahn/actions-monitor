@@ -28,6 +28,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     favicon: './assets/favicon.png'
   },
   extra: {
-    githubOAuthClientId: process.env.GITHUB_OAUTH_CLIENT_ID || ''
+    githubOAuthClientId: process.env.GITHUB_OAUTH_CLIENT_ID || '',
+    eas: {
+      projectId: 'github-actions-monitor'
+    }
+  },
+  experiments: {
+    typedRoutes: false
   }
 });
