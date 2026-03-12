@@ -115,3 +115,37 @@ export type DeviceFlowPollResult =
   | { status: 'slow_down'; newInterval: number }
   | { status: 'success'; accessToken: string }
   | { status: 'error'; error: string };
+
+/**
+ * Quota usage for billing period
+ */
+export interface QuotaUsage {
+  totalQuota: number;
+  usedMinutes: number;
+  remainingMinutes: number;
+  percentageUsed: number;
+  billingPeriod: {
+    start: Date;
+    end: Date;
+  };
+  repoBreakdown: RepoUsage[];
+}
+
+/**
+ * Per-repo usage for pie chart breakdown
+ */
+export interface RepoUsage {
+  repoFullName: string;
+  minutes: number;
+  percentageOfUsed: number;
+  color: string;
+}
+
+/**
+ * Authenticated user info from GitHub API
+ */
+export interface GitHubUser {
+  login: string;
+  id: number;
+  type: string;
+}
