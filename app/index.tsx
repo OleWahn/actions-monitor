@@ -27,7 +27,13 @@ export default function Index() {
     const storedToken = await getToken();
     if (storedToken) {
       setToken(storedToken);
-      await loadQuotaData(storedToken);
+      try {
+        await loadQuotaData(storedToken);
+      } catch (error) {
+        await clearToken();
+        setToken(null);
+        setState('unauthenticated');
+      }
     } else {
       setState('unauthenticated');
     }
