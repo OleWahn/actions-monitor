@@ -1,28 +1,59 @@
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import { DeviceCodeResponse, DeviceFlowPollResult } from '../types/github';
 
 const TOKEN_KEY = 'github_token';
 
 /**
+ * Cross-platform secure storage
+ * Uses SecureStore on native, localStorage on web
+ */
+const storage = {
+  async setItemAsync(key: string, value: string): Promise<void> {
+    if (Platform.OS === 'web') {
+      localStorage.setItem(key, value);
+    } else {
+      await SecureStore.setItemAsync(key, value);
+    }
+  },
+
+  async getItemAsync(key: string): Promise<string | null> {
+    if (Platform.OS === 'web') {
+      return localStorage.getItem(key);
+    } else {
+      return await SecureStore.getItemAsync(key);
+    }
+  },
+
+  async deleteItemAsync(key: string): Promise<void> {
+    if (Platform.OS === 'web') {
+      localStorage.removeItem(key);
+    } else {
+      await SecureStore.deleteItemAsync(key);
+    }
+  }
+};
+
+/**
  * Store GitHub OAuth token securely
  */
 export async function storeToken(token: string): Promise<void> {
-  await SecureStore.setItemAsync(TOKEN_KEY, token);
+  await storage.setItemAsync(TOKEN_KEY, token);
 }
 
 /**
  * Retrieve stored GitHub token
  */
 export async function getToken(): Promise<string | null> {
-  return await SecureStore.getItemAsync(TOKEN_KEY);
+  return await storage.getItemAsync(TOKEN_KEY);
 }
 
 /**
  * Clear stored token (logout)
  */
 export async function clearToken(): Promise<void> {
-  await SecureStore.deleteItemAsync(TOKEN_KEY);
+  await storage.deleteItemAsync(TOKEN_KEY);
 }
 
 /**
