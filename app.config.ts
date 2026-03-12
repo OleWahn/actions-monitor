@@ -8,7 +8,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
-  scheme: 'githubmonitor',
   splash: {
     image: './assets/splash-icon.png',
     resizeMode: 'contain',
