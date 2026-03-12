@@ -25,10 +25,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.slon.githubactionsmonitor'
   },
   web: {
-    favicon: './assets/favicon.png'
+    favicon: './assets/favicon.png',
+    bundler: 'metro'
   },
+  plugins: ['expo-router'],
   extra: {
     githubOAuthClientId: process.env.GITHUB_OAUTH_CLIENT_ID || '',
+    router: {
+      origin: false
+    },
     eas: {
       projectId: 'github-actions-monitor'
     }
