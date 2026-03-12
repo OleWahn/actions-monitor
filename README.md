@@ -23,9 +23,9 @@ A minimal Expo (React Native) app that helps identify your biggest GitHub Action
 
 1. Go to https://github.com/settings/developers
 2. Click "New OAuth App"
-3. Set Application name: "GitHub Actions Monitor"
+3. Set Application name: "Actions Monitor" (or any name)
 4. Set Homepage URL: `http://localhost`
-5. Set Authorization callback URL: `githubmonitor://`
+5. **Important:** Enable Device Flow in app settings
 6. Click "Register application"
 7. Copy the Client ID
 
@@ -59,7 +59,7 @@ npx expo run:android
 ## Architecture
 
 - **expo-router**: File-based routing
-- **expo-auth-session**: OAuth flow
+- **GitHub Device Flow**: OAuth authentication
 - **expo-secure-store**: Token persistence
 - **TypeScript**: Type safety
 - **No external UI libraries**: React Native built-ins only
@@ -68,7 +68,6 @@ npx expo run:android
 
 - Defaults all workflow runs to Ubuntu multiplier (1x)
 - Fetching actual runner types would require additional API calls (job-level data)
-- OAuth token exchange happens client-side (production needs backend proxy)
 
 ## Project Structure
 
