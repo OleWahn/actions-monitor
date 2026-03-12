@@ -6,6 +6,18 @@ import { DeviceCodeResponse, DeviceFlowPollResult } from '../types/github';
 const TOKEN_KEY = 'github_token';
 
 /**
+ * Get API endpoints - uses proxy on web to avoid CORS
+ */
+const API_ENDPOINTS = {
+  deviceCode: Platform.OS === 'web'
+    ? 'http://localhost:3001/api/device/code'
+    : 'https://github.com/login/device/code',
+  accessToken: Platform.OS === 'web'
+    ? 'http://localhost:3001/api/oauth/access_token'
+    : 'https://github.com/login/oauth/access_token'
+};
+
+/**
  * Cross-platform secure storage
  * Uses SecureStore on native, localStorage on web
  */
@@ -66,7 +78,7 @@ export async function initiateDeviceFlow(): Promise<DeviceCodeResponse> {
     throw new Error('GitHub OAuth Client ID not configured');
   }
 
-  const response = await fetch('https://github.com/login/device/code', {
+  const response = await fetch(API_ENDPOINTS.deviceCode, {
     method: 'POST',
     headers: {
       'Accept': 'application/json',
@@ -95,7 +107,7 @@ export async function pollForAccessToken(deviceCode: string): Promise<DeviceFlow
     throw new Error('GitHub OAuth Client ID not configured');
   }
 
-  const response = await fetch('https://github.com/login/oauth/access_token', {
+  const response = await fetch(API_ENDPOINTS.accessToken, {
     method: 'POST',
     headers: {
       'Accept': 'application/json',

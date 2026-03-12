@@ -44,10 +44,30 @@ npm install
 
 ### 4. Run the App
 
-**Development (Expo Go):**
+**For Native (iOS/Android):**
 ```bash
-npx expo start
+npm start
+# Press 'i' for iOS simulator
+# Press 'a' for Android emulator
+# Or scan QR code with Expo Go app
 ```
+
+**For Web:**
+
+Web requires a proxy server to avoid CORS issues with GitHub's Device Flow API.
+
+Terminal 1 - Start proxy:
+```bash
+npm run proxy
+```
+
+Terminal 2 - Start Expo:
+```bash
+npm start
+# Press 'w' for web
+```
+
+See `api/README.md` for proxy details.
 
 **Development Build (recommended for full OAuth support):**
 ```bash
