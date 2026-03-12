@@ -9,12 +9,6 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(),
 }));
 
-jest.mock('expo-auth-session', () => ({
-  makeRedirectUri: jest.fn(() => 'githubmonitor://'),
-  useAuthRequest: jest.fn(),
-  useAutoDiscovery: jest.fn(),
-}));
-
 jest.mock('expo-constants', () => ({
   default: {
     expoConfig: {
