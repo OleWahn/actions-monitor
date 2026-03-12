@@ -1,23 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { getToken, storeToken, clearToken } from '../services/authService';
-import { scanRepositories } from '../services/githubService';
-import { RepoMinutes, ScanOptions } from '../types/github';
+import { fetchCurrentUser, fetchPersonalRepos, calculateQuotaUsage, fetchWorkflowRuns, aggregateRunMinutes } from '../services/githubService';
+import { getCurrentBillingPeriod, getQuotaForPeriod } from '../utils/billingPeriod';
+import { QuotaUsage, RepoMinutes, WorkflowMinutes } from '../types/github';
 import LoginButton from '../components/LoginButton';
-import ScanSettings from '../components/ScanSettings';
-import ProgressIndicator from '../components/ProgressIndicator';
 import RepoResults from '../components/RepoResults';
 import WorkflowResults from '../components/WorkflowResults';
+import QuotaDashboard from '../components/QuotaDashboard';
 
-type AppState = 'loading' | 'unauthenticated' | 'authenticated' | 'scanning' | 'results';
+type AppState = 'loading' | 'unauthenticated' | 'authenticated' | 'loading_quota' | 'results';
 
 export default function Index() {
   const [state, setState] = useState<AppState>('loading');
   const [token, setToken] = useState<string | null>(null);
-  const [runLimit, setRunLimit] = useState(100);
-  const [scanProgress, setScanProgress] = useState({ current: 0, total: 0, repoName: '' });
   const [repos, setRepos] = useState<RepoMinutes[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
+  const [quotaUsage, setQuotaUsage] = useState<QuotaUsage | null>(null);
 
   // Check for stored token on mount
   useEffect(() => {
@@ -28,16 +27,74 @@ export default function Index() {
     const storedToken = await getToken();
     if (storedToken) {
       setToken(storedToken);
-      setState('authenticated');
+      await loadQuotaData(storedToken);
     } else {
       setState('unauthenticated');
+    }
+  }
+
+  async function loadQuotaData(authToken: string) {
+    setState('loading_quota');
+
+    try {
+      const user = await fetchCurrentUser(authToken);
+      const personalRepos = await fetchPersonalRepos(authToken, user.login);
+      const billingPeriod = getCurrentBillingPeriod();
+
+      const collectedRepos: RepoMinutes[] = [];
+      const scanErrors: string[] = [];
+
+      for (const repo of personalRepos) {
+        try {
+          const runs = await fetchWorkflowRuns(authToken, repo.full_name, 100);
+
+          const periodRuns = runs.filter(run => {
+            const runDate = new Date(run.run_started_at);
+            return runDate >= billingPeriod.start && runDate <= billingPeriod.end;
+          });
+
+          if (periodRuns.length > 0) {
+            const workflowMap = aggregateRunMinutes(periodRuns);
+            const workflows: WorkflowMinutes[] = Array.from(workflowMap.entries()).map(([name, minutes]) => ({
+              workflowName: name,
+              minutes,
+              runCount: periodRuns.filter(r => r.name === name).length
+            }));
+
+            const totalMinutes = workflows.reduce((sum, w) => sum + w.minutes, 0);
+
+            collectedRepos.push({
+              repoFullName: repo.full_name,
+              repoOwner: repo.owner.login,
+              totalMinutes,
+              workflows: workflows.sort((a, b) => b.minutes - a.minutes).slice(0, 10)
+            });
+          }
+        } catch (error) {
+          const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+          scanErrors.push(`${repo.full_name}: ${errorMsg}`);
+          console.warn(`Failed to scan ${repo.full_name}:`, error);
+        }
+      }
+
+      const quota = getQuotaForPeriod();
+      const usage = calculateQuotaUsage(collectedRepos, billingPeriod, quota);
+      setQuotaUsage(usage);
+
+      setRepos(collectedRepos.sort((a, b) => b.totalMinutes - a.totalMinutes).slice(0, 20));
+      setErrors(scanErrors);
+
+      setState('results');
+    } catch (error) {
+      alert(`Failed to load quota: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      setState('authenticated');
     }
   }
 
   async function handleLoginSuccess(newToken: string) {
     await storeToken(newToken);
     setToken(newToken);
-    setState('authenticated');
+    await loadQuotaData(newToken);
   }
 
   function handleLoginError(error: string) {
@@ -49,55 +106,8 @@ export default function Index() {
     setToken(null);
     setRepos([]);
     setErrors([]);
+    setQuotaUsage(null);
     setState('unauthenticated');
-  }
-
-  async function handleStartScan() {
-    if (!token) return;
-
-    setState('scanning');
-    setRepos([]);
-    setErrors([]);
-
-    const options: ScanOptions = {
-      token,
-      runLimit,
-      repoLimit: 30
-    };
-
-    try {
-      const collectedRepos: RepoMinutes[] = [];
-
-      for await (const event of scanRepositories(options)) {
-        if ('type' in event) {
-          if (event.type === 'progress') {
-            setScanProgress({
-              current: event.current || 0,
-              total: event.total || 0,
-              repoName: event.repoName || ''
-            });
-          } else if (event.type === 'error') {
-            setErrors(prev => [...prev, `${event.repoName}: ${event.error}`]);
-          } else if (event.type === 'done') {
-            // Scanning complete
-            setRepos(collectedRepos.sort((a, b) => b.totalMinutes - a.totalMinutes).slice(0, 20));
-            setState('results');
-          }
-        } else {
-          // RepoMinutes result
-          collectedRepos.push(event);
-          // Update live display
-          setRepos([...collectedRepos].sort((a, b) => b.totalMinutes - a.totalMinutes).slice(0, 20));
-        }
-      }
-    } catch (error) {
-      alert(`Scan failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      setState('authenticated');
-    }
-  }
-
-  function handleScanAgain() {
-    setState('authenticated');
   }
 
   if (state === 'loading') {
@@ -120,6 +130,14 @@ export default function Index() {
     );
   }
 
+  if (state === 'loading_quota') {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.text}>Loading quota usage...</Text>
+      </View>
+    );
+  }
+
   return (
     <ScrollView style={styles.container}>
       <View style={styles.header}>
@@ -128,23 +146,11 @@ export default function Index() {
         </TouchableOpacity>
       </View>
 
-      {state === 'authenticated' && (
-        <ScanSettings
-          runLimit={runLimit}
-          onRunLimitChange={setRunLimit}
-          onScan={handleStartScan}
-        />
+      {state === 'results' && quotaUsage && (
+        <QuotaDashboard quotaUsage={quotaUsage} />
       )}
 
-      {state === 'scanning' && (
-        <ProgressIndicator
-          current={scanProgress.current}
-          total={scanProgress.total}
-          repoName={scanProgress.repoName}
-        />
-      )}
-
-      {(state === 'scanning' || state === 'results') && (
+      {state === 'results' && (
         <>
           <RepoResults repos={repos} />
           <WorkflowResults repos={repos} />
@@ -158,11 +164,9 @@ export default function Index() {
             </View>
           )}
 
-          {state === 'results' && (
-            <TouchableOpacity style={styles.scanAgainButton} onPress={handleScanAgain}>
-              <Text style={styles.scanAgainText}>Scan Again</Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity style={styles.scanAgainButton} onPress={handleLogout}>
+            <Text style={styles.scanAgainText}>Logout to Refresh</Text>
+          </TouchableOpacity>
         </>
       )}
     </ScrollView>
