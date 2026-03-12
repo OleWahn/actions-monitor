@@ -53,6 +53,24 @@ describe('fetchPersonalRepos', () => {
     expect(repos[0].full_name).toBe('user/repo1');
     expect(repos[1].full_name).toBe('user/repo3');
   });
+
+  it('should throw on 401', async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: false,
+      status: 401
+    });
+
+    await expect(fetchPersonalRepos('token123', 'user')).rejects.toThrow('Unauthorized');
+  });
+
+  it('should throw on 403', async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: false,
+      status: 403
+    });
+
+    await expect(fetchPersonalRepos('token123', 'user')).rejects.toThrow('Rate limit exceeded');
+  });
 });
 
 describe('calculateQuotaUsage', () => {

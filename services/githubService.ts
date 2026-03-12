@@ -46,7 +46,7 @@ export async function fetchPersonalRepos(
   limit: number = 100
 ): Promise<GitHubRepo[]> {
   const response = await fetch(
-    `${GITHUB_API_BASE}/user/repos?sort=pushed&per_page=${limit}&affiliation=owner,collaborator`,
+    `${GITHUB_API_BASE}/user/repos?sort=pushed&per_page=${limit}&affiliation=owner`,
     {
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -172,7 +172,7 @@ export function calculateQuotaUsage(
   const repoBreakdown: RepoUsage[] = [];
   const otherRepos: RepoMinutes[] = [];
 
-  repos.forEach((repo, index) => {
+  repos.forEach((repo) => {
     const percentageOfUsed = usedMinutes > 0 ? (repo.totalMinutes / usedMinutes) * 100 : 0;
 
     if (percentageOfUsed > THRESHOLD_PERCENTAGE) {
@@ -180,7 +180,7 @@ export function calculateQuotaUsage(
         repoFullName: repo.repoFullName,
         minutes: repo.totalMinutes,
         percentageOfUsed,
-        color: REPO_COLORS[index % REPO_COLORS.length]
+        color: REPO_COLORS[repoBreakdown.length % REPO_COLORS.length]
       });
     } else {
       otherRepos.push(repo);
