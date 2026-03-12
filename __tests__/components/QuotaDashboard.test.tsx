@@ -22,7 +22,7 @@ describe('QuotaDashboard', () => {
   it('should display quota summary text', () => {
     const { getByText } = render(<QuotaDashboard quotaUsage={mockQuotaUsage} />);
 
-    expect(getByText(/1450 \/ 2000 minutes used/)).toBeTruthy();
+    expect(getByText(/1450 \/ 2000 minutes used \(72\.5%\)/)).toBeTruthy();
   });
 
   it('should display billing period', () => {
