@@ -29,9 +29,19 @@ describe('PieChart', () => {
     expect(getByText('No data')).toBeTruthy();
   });
 
+  it('should handle zero total gracefully', () => {
+    const zeroData = [
+      { label: 'A', value: 0, color: '#f85149' },
+      { label: 'B', value: 0, color: '#238636' }
+    ];
+    const { getByText } = render(<PieChart data={zeroData} />);
+    expect(getByText('No data')).toBeTruthy();
+  });
+
   it('should use custom size when provided', () => {
     const { getByTestId } = render(<PieChart data={mockData} size={300} />);
     const chart = getByTestId('pie-chart');
-    expect(chart).toBeTruthy();
+    expect(chart.props.width).toBe(300);
+    expect(chart.props.height).toBe(300);
   });
 });

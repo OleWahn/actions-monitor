@@ -27,17 +27,25 @@ export default function PieChart({ data, size = 200 }: PieChartProps) {
   }
 
   const total = data.reduce((sum, slice) => sum + slice.value, 0);
+
+  if (total === 0) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.noData}>No data</Text>
+      </View>
+    );
+  }
+
   const radius = size / 2;
   const center = size / 2;
 
-  // Calculate pie slices
-  let currentAngle = -90; // Start at top (12 o'clock)
+  let currentAngle = -90;
+  const MIN_SLICE_ANGLE_DEGREES = 5;
+
   const slices = data.map((slice) => {
     const percentage = (slice.value / total) * 100;
     const sliceAngle = (slice.value / total) * 360;
-
-    // Ensure minimum 5 degree angle for visibility
-    const displayAngle = Math.max(sliceAngle, 5);
+    const displayAngle = Math.max(sliceAngle, MIN_SLICE_ANGLE_DEGREES);
 
     const startAngle = currentAngle * (Math.PI / 180);
     const endAngle = (currentAngle + displayAngle) * (Math.PI / 180);
@@ -56,7 +64,7 @@ export default function PieChart({ data, size = 200 }: PieChartProps) {
       'Z'
     ].join(' ');
 
-    currentAngle += sliceAngle;
+    currentAngle += displayAngle;
 
     return {
       pathData,
