@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking } from 'react-native';
 import { RepoMinutes } from '../types/github';
 
 interface WorkflowResultsProps {
@@ -20,22 +20,29 @@ export default function WorkflowResults({ repos }: WorkflowResultsProps) {
           return (
             <View key={repo.repoFullName} style={styles.repoSection}>
               <Text style={styles.repoName}>{repo.repoFullName}</Text>
-              {repo.workflows.slice(0, 5).map(workflow => (
-                <View key={workflow.workflowName} style={styles.workflowItem}>
-                  <Text style={styles.workflowName} numberOfLines={1}>
-                    {workflow.workflowName}
-                  </Text>
-                  <View style={styles.barContainer}>
-                    <View
-                      style={[
-                        styles.bar,
-                        { width: `${(workflow.minutes / maxMinutes) * 100}%` }
-                      ]}
-                    />
-                    <Text style={styles.minutes}>{workflow.minutes.toLocaleString()} min</Text>
+              {repo.workflows.slice(0, 5).map(workflow => {
+                const workflowUrl = `https://github.com/${repo.repoFullName}/actions?query=workflow%3A"${encodeURIComponent(workflow.workflowName)}"`;
+                return (
+                  <View key={workflow.workflowName} style={styles.workflowItem}>
+                    <TouchableOpacity onPress={() => Linking.openURL(workflowUrl)}>
+                      <Text style={styles.workflowName} numberOfLines={1}>
+                        {workflow.workflowName} →
+                      </Text>
+                    </TouchableOpacity>
+                    <View style={styles.barContainer}>
+                      <View
+                        style={[
+                          styles.bar,
+                          { width: `${(workflow.minutes / maxMinutes) * 100}%` }
+                        ]}
+                      />
+                      <Text style={styles.minutes}>
+                        {workflow.minutes.toLocaleString()} min ({workflow.runCount} runs)
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              ))}
+                );
+              })}
             </View>
           );
         })}
@@ -75,8 +82,9 @@ const styles = StyleSheet.create({
   },
   workflowName: {
     fontSize: 14,
-    color: '#c9d1d9',
-    marginBottom: 4
+    color: '#58a6ff',
+    marginBottom: 4,
+    textDecorationLine: 'underline'
   },
   barContainer: {
     flexDirection: 'row',
