@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { RefreshCw, LogOut } from 'lucide-react-native';
+import { useNavigation } from 'expo-router';
 import { getToken, storeToken, clearToken } from '../services/authService';
 import { fetchCurrentUser, fetchPersonalRepos, calculateQuotaUsage, fetchWorkflowRuns, aggregateRunMinutes } from '../services/githubService';
 import { getCurrentBillingPeriod, getQuotaForPeriod } from '../utils/billingPeriod';
@@ -13,6 +14,7 @@ import QuotaDashboard from '../components/QuotaDashboard';
 type AppState = 'loading' | 'unauthenticated' | 'authenticated' | 'loading_quota' | 'results';
 
 export default function Index() {
+  const navigation = useNavigation();
   const [state, setState] = useState<AppState>('loading');
   const [token, setToken] = useState<string | null>(null);
   const [repos, setRepos] = useState<RepoMinutes[]>([]);
@@ -23,6 +25,32 @@ export default function Index() {
   useEffect(() => {
     checkStoredToken();
   }, []);
+
+  // Set header buttons when authenticated
+  useEffect(() => {
+    if (state === 'results' || state === 'loading_quota') {
+      navigation.setOptions({
+        headerRight: () => (
+          <View style={styles.headerButtons}>
+            <TouchableOpacity
+              onPress={handleRefresh}
+              style={styles.iconButton}
+              disabled={state === 'loading_quota'}
+            >
+              <RefreshCw size={20} color={state === 'loading_quota' ? '#30363d' : '#58a6ff'} />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleLogout} style={styles.iconButton}>
+              <LogOut size={20} color="#f85149" />
+            </TouchableOpacity>
+          </View>
+        ),
+      });
+    } else {
+      navigation.setOptions({
+        headerRight: () => null,
+      });
+    }
+  }, [state]);
 
   async function checkStoredToken() {
     const storedToken = await getToken();
@@ -153,17 +181,6 @@ export default function Index() {
 
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerButtons}>
-          <TouchableOpacity onPress={handleRefresh} style={styles.iconButton}>
-            <RefreshCw size={20} color="#58a6ff" />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleLogout} style={styles.iconButton}>
-            <LogOut size={20} color="#f85149" />
-          </TouchableOpacity>
-        </View>
-      </View>
-
       {state === 'results' && quotaUsage && (
         <QuotaDashboard quotaUsage={quotaUsage} />
       )}
@@ -199,14 +216,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#0d1117',
     padding: 24
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    padding: 16
-  },
   headerButtons: {
     flexDirection: 'row',
-    gap: 12
+    gap: 12,
+    marginRight: 8
   },
   iconButton: {
     padding: 8,
