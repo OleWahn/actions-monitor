@@ -73,6 +73,16 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
           showGradient
           backgroundColor="#161b22"
           isAnimated
+          maxValue={Math.max(totalQuota, usedMinutes) * 1.1}
+          referenceLine1Position={totalQuota}
+          referenceLine1Config={{
+            color: '#58a6ff',
+            thickness: 2,
+            dashWidth: 5,
+            dashGap: 3,
+            labelText: `Quota Limit (${totalQuota})`,
+            labelTextStyle: { color: '#58a6ff', fontSize: 12 }
+          }}
         />
       </View>
 
