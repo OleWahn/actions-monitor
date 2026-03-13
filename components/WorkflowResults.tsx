@@ -36,10 +36,10 @@ export default function WorkflowResults({ repos }: WorkflowResultsProps) {
                           { width: `${(workflow.minutes / maxMinutes) * 100}%` }
                         ]}
                       />
-                      <Text style={styles.minutes}>
-                        {workflow.minutes.toLocaleString()} min ({workflow.runCount} runs)
-                      </Text>
                     </View>
+                    <Text style={styles.minutes}>
+                      {workflow.minutes.toLocaleString()} min ({workflow.runCount} runs)
+                    </Text>
                   </View>
                 );
               })}
@@ -87,9 +87,9 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline'
   },
   barContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 20
+    width: '100%',
+    height: 16,
+    marginBottom: 4
   },
   bar: {
     height: 16,
@@ -99,6 +99,6 @@ const styles = StyleSheet.create({
   minutes: {
     fontSize: 12,
     color: '#8b949e',
-    marginLeft: 8
+    marginTop: 2
   }
 });
