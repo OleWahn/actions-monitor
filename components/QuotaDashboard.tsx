@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { BarChart } from 'react-native-gifted-charts';
+import { PieChart } from 'react-native-gifted-charts';
 import { QuotaUsage } from '../types/github';
 
 interface QuotaDashboardProps {
@@ -25,91 +25,105 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
 
   const periodText = `${formatDate(billingPeriod.start)} - ${formatDate(billingPeriod.end)}, ${billingPeriod.start.getFullYear()}`;
 
-  const quotaBarData = [
+  const isOverQuota = usedMinutes > totalQuota;
+
+  const quotaPieData = [
     {
       value: usedMinutes,
-      label: 'Used',
-      frontColor: '#f85149',
+      color: isOverQuota ? '#f85149' : '#58a6ff',
+      text: `${usedMinutes}`,
+      focused: true
     },
     {
       value: remainingMinutes,
-      label: 'Remaining',
-      frontColor: '#238636',
+      color: '#238636',
+      text: `${remainingMinutes}`
     }
   ];
 
-  const repoBarData = repoBreakdown.slice(0, 10).map(repo => ({
+  const repoPieData = repoBreakdown.slice(0, 8).map(repo => ({
     value: repo.minutes,
-    label: repo.repoFullName.split('/')[1] || repo.repoFullName,
-    frontColor: repo.color,
+    color: repo.color,
+    text: repo.repoFullName.split('/')[1] || repo.repoFullName,
   }));
+
+  const renderLegend = (data: { color: string; label: string; value: number }[]) => (
+    <View style={styles.legend}>
+      {data.map((item, index) => (
+        <View key={index} style={styles.legendItem}>
+          <View style={[styles.legendDot, { backgroundColor: item.color }]} />
+          <Text style={styles.legendText} numberOfLines={1}>
+            {item.label}: {item.value.toLocaleString()} min
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
 
   return (
     <ScrollView style={styles.container}>
       <Text style={styles.title}>Quota Dashboard</Text>
 
       <View style={styles.summary}>
-        <Text style={styles.summaryText}>
+        <Text style={[styles.summaryText, isOverQuota && styles.overQuotaText]}>
           {usedMinutes} / {totalQuota} minutes used ({percentageUsed.toFixed(1)}%)
         </Text>
+        {isOverQuota && (
+          <Text style={styles.warningText}>
+            ⚠️ Over quota by {usedMinutes - totalQuota} minutes
+          </Text>
+        )}
         <Text style={styles.periodText}>
           Billing Period: {periodText}
         </Text>
       </View>
 
-      <View style={styles.chartSection}>
-        <Text style={styles.chartTitle}>Quota Usage</Text>
-        <BarChart
-          data={quotaBarData}
-          width={300}
-          height={200}
-          barWidth={60}
-          spacing={40}
-          noOfSections={5}
-          yAxisThickness={0}
-          xAxisThickness={0}
-          yAxisTextStyle={{ color: '#8b949e' }}
-          xAxisLabelTextStyle={{ color: '#8b949e', fontSize: 12 }}
-          showGradient
-          backgroundColor="#161b22"
-          isAnimated
-          maxValue={Math.max(totalQuota, usedMinutes) * 1.1}
-          rulesType="solid"
-          rulesColor="#30363d"
-          referenceLine1Position={totalQuota}
-          referenceLine1Config={{
-            color: '#ffa657',
-            thickness: 3,
-            dashWidth: 8,
-            dashGap: 4,
-            labelText: `Limit: ${totalQuota}`,
-            labelTextStyle: { color: '#ffa657', fontSize: 14, fontWeight: 'bold' }
-          }}
-          showReferenceLine1
-        />
-      </View>
-
-      {repoBarData.length > 0 && (
+      <View style={styles.chartsRow}>
         <View style={styles.chartSection}>
-          <Text style={styles.chartTitle}>Top Repositories</Text>
-          <BarChart
-            data={repoBarData}
-            width={300}
-            height={Math.max(200, repoBarData.length * 40)}
-            barWidth={30}
-            spacing={20}
-            noOfSections={5}
-            yAxisThickness={0}
-            xAxisThickness={0}
-            yAxisTextStyle={{ color: '#8b949e' }}
-            xAxisLabelTextStyle={{ color: '#8b949e', fontSize: 10 }}
-            showGradient
-            backgroundColor="#161b22"
-            isAnimated
-            horizontal
+          <Text style={styles.chartTitle}>Quota Usage</Text>
+          <PieChart
+            data={quotaPieData}
+            donut
+            radius={80}
+            innerRadius={50}
+            centerLabelComponent={() => (
+              <View style={styles.centerLabel}>
+                <Text style={styles.centerLabelValue}>{percentageUsed.toFixed(0)}%</Text>
+                <Text style={styles.centerLabelText}>Used</Text>
+              </View>
+            )}
           />
+          {renderLegend([
+            { color: isOverQuota ? '#f85149' : '#58a6ff', label: 'Used', value: usedMinutes },
+            { color: '#238636', label: 'Remaining', value: remainingMinutes }
+          ])}
         </View>
-      )}
+
+        {repoPieData.length > 0 && (
+          <View style={styles.chartSection}>
+            <Text style={styles.chartTitle}>Top Repositories</Text>
+            <PieChart
+              data={repoPieData}
+              donut
+              radius={80}
+              innerRadius={50}
+              centerLabelComponent={() => (
+                <View style={styles.centerLabel}>
+                  <Text style={styles.centerLabelValue}>{repoBreakdown.length}</Text>
+                  <Text style={styles.centerLabelText}>Repos</Text>
+                </View>
+              )}
+            />
+            {renderLegend(
+              repoBreakdown.slice(0, 5).map(repo => ({
+                color: repo.color,
+                label: repo.repoFullName.split('/')[1] || repo.repoFullName,
+                value: repo.minutes
+              }))
+            )}
+          </View>
+        )}
+      </View>
 
       {repoBreakdown.length === 0 && (
         <View style={styles.chartSection}>
@@ -135,33 +149,11 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     marginBottom: 16
   },
-  chartsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-around'
-  },
-  chartSection: {
-    minWidth: 200,
-    marginBottom: 16
-  },
-  chartTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#c9d1d9',
-    marginBottom: 8,
-    textAlign: 'center'
-  },
-  noUsage: {
-    color: '#8b949e',
-    fontSize: 14,
-    textAlign: 'center',
-    marginTop: 60
-  },
   summary: {
-    marginTop: 8,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#30363d'
+    marginBottom: 24,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#30363d'
   },
   summaryText: {
     fontSize: 16,
@@ -170,9 +162,75 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 4
   },
+  overQuotaText: {
+    color: '#f85149'
+  },
+  warningText: {
+    fontSize: 14,
+    color: '#ffa657',
+    textAlign: 'center',
+    marginBottom: 8,
+    fontWeight: '600'
+  },
   periodText: {
     fontSize: 14,
     color: '#8b949e',
     textAlign: 'center'
+  },
+  chartsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-around',
+    gap: 16
+  },
+  chartSection: {
+    alignItems: 'center',
+    minWidth: 200,
+    marginBottom: 16
+  },
+  chartTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#c9d1d9',
+    marginBottom: 16,
+    textAlign: 'center'
+  },
+  centerLabel: {
+    alignItems: 'center'
+  },
+  centerLabelValue: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#ffffff'
+  },
+  centerLabelText: {
+    fontSize: 12,
+    color: '#8b949e'
+  },
+  legend: {
+    marginTop: 16,
+    width: 200
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8
+  },
+  legendDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    marginRight: 8
+  },
+  legendText: {
+    fontSize: 12,
+    color: '#c9d1d9',
+    flex: 1
+  },
+  noUsage: {
+    color: '#8b949e',
+    fontSize: 14,
+    textAlign: 'center',
+    marginTop: 60
   }
 });
