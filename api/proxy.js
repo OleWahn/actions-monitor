@@ -52,7 +52,30 @@ app.post('/api/oauth/access_token', async (req, res) => {
   }
 });
 
+// Proxy endpoint for GitHub API requests (for web CORS)
+app.use('/api/github', async (req, res) => {
+  try {
+    // Extract path after /api/github
+    const githubPath = req.url.substring(1); // Remove leading /
+    const url = `https://api.github.com/${githubPath}`;
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'Authorization': req.headers.authorization || '',
+        'Accept': 'application/vnd.github.v3+json'
+      }
+    });
+
+    const data = await response.json();
+    res.status(response.status).json(data);
+  } catch (error) {
+    console.error('GitHub API error:', error);
+    res.status(500).json({ error: 'Failed to proxy GitHub API request' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Proxy server running on http://localhost:${PORT}`);
-  console.log('Proxying GitHub Device Flow API requests with CORS support');
+  console.log('Proxying GitHub Device Flow and API requests with CORS support');
 });

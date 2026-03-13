@@ -86,7 +86,7 @@ export async function initiateDeviceFlow(): Promise<DeviceCodeResponse> {
     },
     body: JSON.stringify({
       client_id: clientId,
-      scope: 'repo read:org'
+      scope: 'repo read:org read:user user:email'
     })
   });
 

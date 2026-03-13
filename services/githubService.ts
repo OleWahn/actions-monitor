@@ -165,7 +165,7 @@ export function calculateQuotaUsage(
   totalQuota: number
 ): QuotaUsage {
   const usedMinutes = repos.reduce((sum, repo) => sum + repo.totalMinutes, 0);
-  const remainingMinutes = totalQuota - usedMinutes;
+  const remainingMinutes = Math.max(0, totalQuota - usedMinutes);
   const percentageUsed = totalQuota > 0 ? (usedMinutes / totalQuota) * 100 : 0;
 
   // Calculate repo breakdown with grouping

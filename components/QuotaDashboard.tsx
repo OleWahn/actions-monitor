@@ -1,17 +1,12 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import PieChart, { ChartSlice } from './PieChart';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { BarChart } from 'react-native-gifted-charts';
 import { QuotaUsage } from '../types/github';
 
 interface QuotaDashboardProps {
   quotaUsage: QuotaUsage;
 }
 
-/**
- * Quota visualization dashboard with two pie charts:
- * 1. Quota usage (used vs remaining)
- * 2. Repo breakdown (which repos consume budget)
- */
 export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
   const {
     totalQuota,
@@ -22,25 +17,6 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
     repoBreakdown
   } = quotaUsage;
 
-  const quotaPieData: ChartSlice[] = [
-    {
-      label: 'Used',
-      value: usedMinutes,
-      color: '#f85149'
-    },
-    {
-      label: 'Remaining',
-      value: remainingMinutes,
-      color: '#238636'
-    }
-  ];
-
-  const repoBreakdownPieData: ChartSlice[] = repoBreakdown.map(repo => ({
-    label: repo.repoFullName,
-    value: repo.minutes,
-    color: repo.color
-  }));
-
   const formatDate = (date: Date) => {
     const month = date.toLocaleString('en-US', { month: 'short' });
     const day = date.getDate();
@@ -49,28 +25,28 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
 
   const periodText = `${formatDate(billingPeriod.start)} - ${formatDate(billingPeriod.end)}, ${billingPeriod.start.getFullYear()}`;
 
+  const quotaBarData = [
+    {
+      value: usedMinutes,
+      label: 'Used',
+      frontColor: '#f85149',
+    },
+    {
+      value: remainingMinutes,
+      label: 'Remaining',
+      frontColor: '#238636',
+    }
+  ];
+
+  const repoBarData = repoBreakdown.slice(0, 10).map(repo => ({
+    value: repo.minutes,
+    label: repo.repoFullName.split('/')[1] || repo.repoFullName,
+    frontColor: repo.color,
+  }));
+
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container}>
       <Text style={styles.title}>Quota Dashboard</Text>
-
-      <View style={styles.chartsContainer}>
-        <View style={styles.chartSection}>
-          <Text style={styles.chartTitle}>Quota Usage</Text>
-          <PieChart data={quotaPieData} size={180} />
-        </View>
-
-        {repoBreakdownPieData.length > 0 ? (
-          <View style={styles.chartSection}>
-            <Text style={styles.chartTitle}>Repo Breakdown</Text>
-            <PieChart data={repoBreakdownPieData} size={180} />
-          </View>
-        ) : (
-          <View style={styles.chartSection}>
-            <Text style={styles.chartTitle}>Repo Breakdown</Text>
-            <Text style={styles.noUsage}>No Actions usage this billing period</Text>
-          </View>
-        )}
-      </View>
 
       <View style={styles.summary}>
         <Text style={styles.summaryText}>
@@ -80,7 +56,54 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
           Billing Period: {periodText}
         </Text>
       </View>
-    </View>
+
+      <View style={styles.chartSection}>
+        <Text style={styles.chartTitle}>Quota Usage</Text>
+        <BarChart
+          data={quotaBarData}
+          width={300}
+          height={200}
+          barWidth={60}
+          spacing={40}
+          noOfSections={5}
+          yAxisThickness={0}
+          xAxisThickness={0}
+          yAxisTextStyle={{ color: '#8b949e' }}
+          xAxisLabelTextStyle={{ color: '#8b949e', fontSize: 12 }}
+          showGradient
+          backgroundColor="#161b22"
+          isAnimated
+        />
+      </View>
+
+      {repoBarData.length > 0 && (
+        <View style={styles.chartSection}>
+          <Text style={styles.chartTitle}>Top Repositories</Text>
+          <BarChart
+            data={repoBarData}
+            width={300}
+            height={Math.max(200, repoBarData.length * 40)}
+            barWidth={30}
+            spacing={20}
+            noOfSections={5}
+            yAxisThickness={0}
+            xAxisThickness={0}
+            yAxisTextStyle={{ color: '#8b949e' }}
+            xAxisLabelTextStyle={{ color: '#8b949e', fontSize: 10 }}
+            showGradient
+            backgroundColor="#161b22"
+            isAnimated
+            horizontal
+          />
+        </View>
+      )}
+
+      {repoBreakdown.length === 0 && (
+        <View style={styles.chartSection}>
+          <Text style={styles.noUsage}>No Actions usage this billing period</Text>
+        </View>
+      )}
+    </ScrollView>
   );
 }
 
