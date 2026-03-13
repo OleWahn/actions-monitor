@@ -44,8 +44,12 @@ export default function RepoResults({ repos }: RepoResultsProps) {
 
 const styles = StyleSheet.create({
   container: {
+    backgroundColor: '#161b22',
+    margin: 16,
     padding: 16,
-    backgroundColor: '#0d1117'
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#30363d'
   },
   header: {
     fontSize: 18,
