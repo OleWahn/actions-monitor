@@ -86,6 +86,7 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
             donut
             radius={80}
             innerRadius={50}
+            backgroundColor="transparent"
             centerLabelComponent={() => (
               <View style={styles.centerLabel}>
                 <Text style={styles.centerLabelValue}>{percentageUsed.toFixed(0)}%</Text>
@@ -107,6 +108,7 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
               donut
               radius={80}
               innerRadius={50}
+              backgroundColor="transparent"
               centerLabelComponent={() => (
                 <View style={styles.centerLabel}>
                   <Text style={styles.centerLabelValue}>{repoBreakdown.length}</Text>
