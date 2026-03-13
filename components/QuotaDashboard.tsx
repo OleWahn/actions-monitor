@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Dimensions } from 'react-native';
+import React, { useState, useRef } from 'react';
+import { View, Text, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
 import { PieChart } from 'react-native-gifted-charts';
 import Carousel from 'react-native-reanimated-carousel';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { QuotaUsage } from '../types/github';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -12,6 +13,7 @@ interface QuotaDashboardProps {
 
 export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const carouselRef = useRef<any>(null);
 
   const {
     totalQuota,
@@ -139,18 +141,37 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
 
       <View style={styles.carouselContainer}>
         <Text style={styles.chartTitle}>{carouselData[currentSlide]?.title}</Text>
-        <Carousel
-          width={SCREEN_WIDTH - 64}
-          height={320}
-          data={carouselData}
-          onSnapToItem={(index) => setCurrentSlide(index)}
-          renderItem={({ item }) => item.render()}
-          mode="parallax"
-          modeConfig={{
-            parallaxScrollingScale: 0.9,
-            parallaxScrollingOffset: 50,
-          }}
-        />
+        <View style={styles.carouselWrapper}>
+          {carouselData.length > 1 && currentSlide > 0 && (
+            <TouchableOpacity
+              style={[styles.chevronButton, styles.chevronLeft]}
+              onPress={() => carouselRef.current?.prev()}
+            >
+              <ChevronLeft size={24} color="#58a6ff" />
+            </TouchableOpacity>
+          )}
+          <Carousel
+            ref={carouselRef}
+            width={SCREEN_WIDTH - 64}
+            height={320}
+            data={carouselData}
+            onSnapToItem={(index) => setCurrentSlide(index)}
+            renderItem={({ item }) => item.render()}
+            mode="parallax"
+            modeConfig={{
+              parallaxScrollingScale: 0.9,
+              parallaxScrollingOffset: 50,
+            }}
+          />
+          {carouselData.length > 1 && currentSlide < carouselData.length - 1 && (
+            <TouchableOpacity
+              style={[styles.chevronButton, styles.chevronRight]}
+              onPress={() => carouselRef.current?.next()}
+            >
+              <ChevronRight size={24} color="#58a6ff" />
+            </TouchableOpacity>
+          )}
+        </View>
         {carouselData.length > 1 && (
           <View style={styles.pagination}>
             {carouselData.map((_, index) => (
@@ -221,6 +242,31 @@ const styles = StyleSheet.create({
   carouselContainer: {
     alignItems: 'center',
     marginTop: 16
+  },
+  carouselWrapper: {
+    position: 'relative',
+    width: '100%',
+    alignItems: 'center'
+  },
+  chevronButton: {
+    position: 'absolute',
+    top: '50%',
+    transform: [{ translateY: -12 }],
+    zIndex: 10,
+    backgroundColor: '#161b22',
+    borderRadius: 20,
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#30363d'
+  },
+  chevronLeft: {
+    left: -20
+  },
+  chevronRight: {
+    right: -20
   },
   slideContent: {
     alignItems: 'center',
