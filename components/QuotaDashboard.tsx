@@ -61,16 +61,41 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
     }
   }));
 
-  const renderLegend = (data: { color: string; label: string; value: number }[]) => (
+  const renderLegend = (data: { color: string; label: string; value: number; repoFullName?: string }[]) => (
     <View style={styles.legend}>
-      {data.map((item, index) => (
-        <View key={index} style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: item.color }]} />
-          <Text style={styles.legendText} numberOfLines={1}>
-            {item.label}: {item.value.toLocaleString()} min
-          </Text>
-        </View>
-      ))}
+      {data.map((item, index) => {
+        const content = (
+          <>
+            <View style={[styles.legendDot, { backgroundColor: item.color }]} />
+            <Text style={[styles.legendText, item.repoFullName && styles.legendTextClickable]} numberOfLines={1}>
+              {item.label}: {item.value.toLocaleString()} min {item.repoFullName ? '→' : ''}
+            </Text>
+          </>
+        );
+
+        if (item.repoFullName) {
+          return (
+            <TouchableOpacity
+              key={index}
+              style={styles.legendItem}
+              onPress={() => {
+                router.push({
+                  pathname: '/repo-details',
+                  params: { repoName: item.repoFullName }
+                });
+              }}
+            >
+              {content}
+            </TouchableOpacity>
+          );
+        }
+
+        return (
+          <View key={index} style={styles.legendItem}>
+            {content}
+          </View>
+        );
+      })}
     </View>
   );
 
@@ -121,7 +146,8 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
             repoBreakdown.slice(0, 5).map(repo => ({
               color: repo.color,
               label: repo.repoFullName.split('/')[1] || repo.repoFullName,
-              value: repo.minutes
+              value: repo.minutes,
+              repoFullName: repo.repoFullName
             }))
           )}
         </View>
@@ -340,6 +366,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#c9d1d9',
     flex: 1
+  },
+  legendTextClickable: {
+    color: '#58a6ff',
+    textDecorationLine: 'underline'
   },
   noUsage: {
     color: '#8b949e',
