@@ -31,11 +31,10 @@ describe('QuotaDashboard', () => {
     expect(getByText(/Dec 1 - Dec 31, 2024/)).toBeTruthy();
   });
 
-  it('should render quota usage chart', () => {
+  it('should render quota usage chart in carousel', () => {
     const { getByText } = render(<QuotaDashboard quotaUsage={mockQuotaUsage} />);
 
     expect(getByText('Quota Usage')).toBeTruthy();
-    expect(getByText('Top Repositories')).toBeTruthy();
   });
 
   it('should handle zero usage', () => {

@@ -18,3 +18,24 @@ jest.mock('expo-constants', () => ({
     }
   }
 }));
+
+jest.mock('react-native-reanimated-carousel', () => {
+  const React = require('react');
+  return {
+    __esModule: true,
+    default: ({ renderItem, data }: any) => {
+      return React.createElement('View', {}, data.map((item: any, index: number) => renderItem({ item, index })));
+    }
+  };
+});
+
+jest.mock('react-native-gesture-handler', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    GestureHandlerRootView: ({ children, ...props }: any) => React.createElement(View, props, children),
+    GestureDetector: View,
+    Gesture: {},
+    PanGestureHandler: View,
+  };
+});

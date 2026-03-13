@@ -1,13 +1,18 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import { PieChart } from 'react-native-gifted-charts';
+import Carousel from 'react-native-reanimated-carousel';
 import { QuotaUsage } from '../types/github';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface QuotaDashboardProps {
   quotaUsage: QuotaUsage;
 }
 
 export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
+  const [currentSlide, setCurrentSlide] = useState(0);
+
   const {
     totalQuota,
     usedMinutes,
@@ -60,8 +65,62 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
     </View>
   );
 
+  const carouselData = [
+    {
+      title: 'Quota Usage',
+      render: () => (
+        <View style={styles.slideContent}>
+          <PieChart
+            data={quotaPieData}
+            donut
+            radius={90}
+            innerRadius={60}
+            innerCircleColor="#161b22"
+            centerLabelComponent={() => (
+              <View style={styles.centerLabel}>
+                <Text style={styles.centerLabelValue}>{percentageUsed.toFixed(0)}%</Text>
+                <Text style={styles.centerLabelText}>Used</Text>
+              </View>
+            )}
+          />
+          {renderLegend([
+            { color: isOverQuota ? '#f85149' : '#58a6ff', label: 'Used', value: usedMinutes },
+            { color: '#238636', label: 'Remaining', value: remainingMinutes }
+          ])}
+        </View>
+      )
+    },
+    ...(repoPieData.length > 0 ? [{
+      title: 'Top Repositories',
+      render: () => (
+        <View style={styles.slideContent}>
+          <PieChart
+            data={repoPieData}
+            donut
+            radius={90}
+            innerRadius={60}
+            innerCircleColor="#161b22"
+            centerLabelComponent={() => (
+              <View style={styles.centerLabel}>
+                <Text style={styles.centerLabelValue}>{repoBreakdown.length}</Text>
+                <Text style={styles.centerLabelText}>Repos</Text>
+              </View>
+            )}
+          />
+          {renderLegend(
+            repoBreakdown.slice(0, 5).map(repo => ({
+              color: repo.color,
+              label: repo.repoFullName.split('/')[1] || repo.repoFullName,
+              value: repo.minutes
+            }))
+          )}
+        </View>
+      )
+    }] : [])
+  ];
+
   return (
-    <ScrollView style={styles.container}>
+    <View style={styles.container}>
       <Text style={styles.title}>Quota Dashboard</Text>
 
       <View style={styles.summary}>
@@ -78,51 +137,31 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
         </Text>
       </View>
 
-      <View style={styles.chartsRow}>
-        <View style={styles.chartSection}>
-          <Text style={styles.chartTitle}>Quota Usage</Text>
-          <PieChart
-            data={quotaPieData}
-            donut
-            radius={80}
-            innerRadius={50}
-            innerCircleColor="#161b22"
-            centerLabelComponent={() => (
-              <View style={styles.centerLabel}>
-                <Text style={styles.centerLabelValue}>{percentageUsed.toFixed(0)}%</Text>
-                <Text style={styles.centerLabelText}>Used</Text>
-              </View>
-            )}
-          />
-          {renderLegend([
-            { color: isOverQuota ? '#f85149' : '#58a6ff', label: 'Used', value: usedMinutes },
-            { color: '#238636', label: 'Remaining', value: remainingMinutes }
-          ])}
-        </View>
-
-        {repoPieData.length > 0 && (
-          <View style={styles.chartSection}>
-            <Text style={styles.chartTitle}>Top Repositories</Text>
-            <PieChart
-              data={repoPieData}
-              donut
-              radius={80}
-              innerRadius={50}
-              innerCircleColor="#161b22"
-              centerLabelComponent={() => (
-                <View style={styles.centerLabel}>
-                  <Text style={styles.centerLabelValue}>{repoBreakdown.length}</Text>
-                  <Text style={styles.centerLabelText}>Repos</Text>
-                </View>
-              )}
-            />
-            {renderLegend(
-              repoBreakdown.slice(0, 5).map(repo => ({
-                color: repo.color,
-                label: repo.repoFullName.split('/')[1] || repo.repoFullName,
-                value: repo.minutes
-              }))
-            )}
+      <View style={styles.carouselContainer}>
+        <Text style={styles.chartTitle}>{carouselData[currentSlide]?.title}</Text>
+        <Carousel
+          width={SCREEN_WIDTH - 64}
+          height={320}
+          data={carouselData}
+          onSnapToItem={(index) => setCurrentSlide(index)}
+          renderItem={({ item }) => item.render()}
+          mode="parallax"
+          modeConfig={{
+            parallaxScrollingScale: 0.9,
+            parallaxScrollingOffset: 50,
+          }}
+        />
+        {carouselData.length > 1 && (
+          <View style={styles.pagination}>
+            {carouselData.map((_, index) => (
+              <View
+                key={index}
+                style={[
+                  styles.paginationDot,
+                  currentSlide === index && styles.paginationDotActive
+                ]}
+              />
+            ))}
           </View>
         )}
       </View>
@@ -132,7 +171,7 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
           <Text style={styles.noUsage}>No Actions usage this billing period</Text>
         </View>
       )}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -179,16 +218,35 @@ const styles = StyleSheet.create({
     color: '#8b949e',
     textAlign: 'center'
   },
-  chartsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-around',
-    gap: 16
+  carouselContainer: {
+    alignItems: 'center',
+    marginTop: 16
+  },
+  slideContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 20
   },
   chartSection: {
     alignItems: 'center',
     minWidth: 200,
     marginBottom: 16
+  },
+  pagination: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 16,
+    gap: 8
+  },
+  paginationDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#30363d'
+  },
+  paginationDotActive: {
+    backgroundColor: '#58a6ff',
+    width: 24
   },
   chartTitle: {
     fontSize: 16,
