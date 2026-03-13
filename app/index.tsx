@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { RefreshCw, LogOut } from 'lucide-react-native';
 import { getToken, storeToken, clearToken } from '../services/authService';
 import { fetchCurrentUser, fetchPersonalRepos, calculateQuotaUsage, fetchWorkflowRuns, aggregateRunMinutes } from '../services/githubService';
 import { getCurrentBillingPeriod, getQuotaForPeriod } from '../utils/billingPeriod';
@@ -107,6 +108,12 @@ export default function Index() {
     alert(`Login failed: ${error}`);
   }
 
+  async function handleRefresh() {
+    if (token) {
+      await loadQuotaData(token);
+    }
+  }
+
   async function handleLogout() {
     await clearToken();
     setToken(null);
@@ -147,9 +154,14 @@ export default function Index() {
   return (
     <ScrollView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-          <Text style={styles.logoutText}>Logout</Text>
-        </TouchableOpacity>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity onPress={handleRefresh} style={styles.iconButton}>
+            <RefreshCw size={20} color="#58a6ff" />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handleLogout} style={styles.iconButton}>
+            <LogOut size={20} color="#f85149" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {state === 'results' && quotaUsage && (
@@ -169,10 +181,6 @@ export default function Index() {
               ))}
             </View>
           )}
-
-          <TouchableOpacity style={styles.scanAgainButton} onPress={handleLogout}>
-            <Text style={styles.scanAgainText}>Logout to Refresh</Text>
-          </TouchableOpacity>
         </>
       )}
     </ScrollView>
@@ -196,13 +204,16 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     padding: 16
   },
-  logoutButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8
+  headerButtons: {
+    flexDirection: 'row',
+    gap: 12
   },
-  logoutText: {
-    color: '#f85149',
-    fontSize: 14
+  iconButton: {
+    padding: 8,
+    backgroundColor: '#161b22',
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#30363d'
   },
   title: {
     fontSize: 24,
@@ -239,17 +250,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#8b949e',
     marginBottom: 4
-  },
-  scanAgainButton: {
-    margin: 16,
-    padding: 16,
-    backgroundColor: '#238636',
-    borderRadius: 6,
-    alignItems: 'center'
-  },
-  scanAgainText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '600'
   }
 });
