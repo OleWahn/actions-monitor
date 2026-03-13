@@ -5,10 +5,10 @@ import { useNavigation } from 'expo-router';
 import { getToken, storeToken, clearToken } from '../services/authService';
 import { fetchCurrentUser, fetchPersonalRepos, calculateQuotaUsage, fetchWorkflowRuns, aggregateRunMinutes } from '../services/githubService';
 import { getCurrentBillingPeriod, getQuotaForPeriod } from '../utils/billingPeriod';
-import { QuotaUsage, RepoMinutes, WorkflowMinutes } from '../types/github';
+import { WorkflowMinutes } from '../types/github';
+import { useData } from '../contexts/DataContext';
 import LoginButton from '../components/LoginButton';
 import RepoResults from '../components/RepoResults';
-import WorkflowResults from '../components/WorkflowResults';
 import QuotaDashboard from '../components/QuotaDashboard';
 
 type AppState = 'loading' | 'unauthenticated' | 'authenticated' | 'loading_quota' | 'results';
@@ -17,9 +17,7 @@ export default function Index() {
   const navigation = useNavigation();
   const [state, setState] = useState<AppState>('loading');
   const [token, setToken] = useState<string | null>(null);
-  const [repos, setRepos] = useState<RepoMinutes[]>([]);
-  const [errors, setErrors] = useState<string[]>([]);
-  const [quotaUsage, setQuotaUsage] = useState<QuotaUsage | null>(null);
+  const { repos, setRepos, quotaUsage, setQuotaUsage, errors, setErrors } = useData();
 
   // Check for stored token on mount
   useEffect(() => {
@@ -188,7 +186,6 @@ export default function Index() {
       {state === 'results' && (
         <>
           <RepoResults repos={repos} />
-          <WorkflowResults repos={repos} />
 
           {errors.length > 0 && (
             <View style={styles.errors}>

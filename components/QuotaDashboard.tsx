@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Dimensions, TouchableOpacity } from 'react-nati
 import { PieChart } from 'react-native-gifted-charts';
 import Carousel from 'react-native-reanimated-carousel';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { router } from 'expo-router';
 import { QuotaUsage } from '../types/github';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -52,6 +53,12 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
     value: repo.minutes,
     color: repo.color,
     text: repo.repoFullName.split('/')[1] || repo.repoFullName,
+    onPress: () => {
+      router.push({
+        pathname: '/repo-details',
+        params: { repoName: repo.repoFullName }
+      });
+    }
   }));
 
   const renderLegend = (data: { color: string; label: string; value: number }[]) => (
@@ -102,6 +109,7 @@ export default function QuotaDashboard({ quotaUsage }: QuotaDashboardProps) {
             radius={90}
             innerRadius={60}
             innerCircleColor="#161b22"
+            focusOnPress
             centerLabelComponent={() => (
               <View style={styles.centerLabel}>
                 <Text style={styles.centerLabelValue}>{repoBreakdown.length}</Text>
